@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Virtual Showroom · Build with AR/VR showcase</title>
+  <script src="https://aframe.io/releases/1.6.0/aframe.min.js"></script>
+  <style>
+    html, body { margin: 0; height: 100%; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
+    #ui { position: fixed; left: 12px; top: 12px; z-index: 10; max-width: 340px; background: rgba(255, 255, 255, .94); color: #111827; border-radius: 12px; padding: 12px 14px; box-shadow: 0 6px 24px rgba(0,0,0,.18); }
+    #ui h1 { font-size: 17px; margin: 0 0 4px; }
+    #where { margin: 0 0 8px; font-size: 13px; color: #374151; }
+    #nav, #acts { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0; }
+    button { font: inherit; font-size: 13px; font-weight: 600; border: 0; border-radius: 8px; padding: 7px 10px; background: #e0f2fe; color: #0c4a6e; cursor: pointer; }
+    button.home { background: #fde68a; color: #713f12; }
+    button.act { background: #dcfce7; color: #14532d; }
+    button:focus-visible { outline: 3px solid #2563eb; outline-offset: 2px; }
+    #detail { margin: 6px 0 0; font-size: 13px; line-height: 1.45; min-height: 38px; }
+    #hint { font-size: 12px; color: #6b7280; margin: 6px 0 0; }
+  </style>
+</head>
+<body>
+  <div id="ui" aria-live="polite">
+    <h1>Virtual Showroom</h1>
+    <p id="where">You are at the entrance.</p>
+    <div id="nav">
+      <button data-go="desks">Desk corner</button>
+      <button data-go="chairs">Chair corner</button>
+      <button class="home" data-go="entrance">Back to entrance</button>
+    </div>
+    <div id="acts">
+      <button class="act" id="colourBtn">Change desk colour</button>
+      <button class="act" id="spinBtn">Turn the chair</button>
+    </div>
+    <p id="detail">Pick a corner, then click a product to read about it.</p>
+    <p id="hint">Keyboard: Tab to a button, then Enter. Drag the scene to look around.</p>
+  </div>
+
+  <a-scene background="color: #eef2f7" renderer="antialias: true" vr-mode-ui="enabled: true">
+    <a-entity light="type: ambient; intensity: 0.7"></a-entity>
+    <a-entity light="type: directional; intensity: 0.8" position="2 6 4"></a-entity>
+
+    <!-- Room -->
+    <a-plane rotation="-90 0 0" width="16" height="16" color="#d6c7b0"></a-plane>
+    <a-plane position="0 2.5 -8" width="16" height="5" color="#f8fafc"></a-plane>
+    <a-plane position="-8 2.5 0" rotation="0 90 0" width="16" height="5" color="#f1f5f9"></a-plane>
+    <a-plane position="8 2.5 0" rotation="0 -90 0" width="16" height="5" color="#f1f5f9"></a-plane>
+    <a-box position="0 0.05 6" width="2.4" height="0.1" depth="1.2" color="#fbbf24"></a-box>
+    <a-text value="ENTRANCE" position="0 0.12 6" rotation="-90 0 0" align="center" color="#713f12" width="5"></a-text>
+
+    <!-- Desk corner -->
+    <a-entity id="deskArea" position="-3.5 0 -4">
+      <a-text value="DESK CORNER" position="0 3 -1.5" align="center" color="#0c4a6e" width="7"></a-text>
+      <a-entity id="desk" class="clickable" data-info="Folding study desk: 90 × 50 cm top, folds flat behind a door. Price shown is a demo value.">
+        <a-box id="deskTop" position="0 0.75 0" width="1.8" height="0.08" depth="0.9" color="#c08457"></a-box>
+        <a-box position="-0.82 0.37 -0.38" width="0.07" height="0.75" depth="0.07" color="#374151"></a-box>
+        <a-box position="0.82 0.37 -0.38" width="0.07" height="0.75" depth="0.07" color="#374151"></a-box>
+        <a-box position="-0.82 0.37 0.38" width="0.07" height="0.75" depth="0.07" color="#374151"></a-box>
+        <a-box position="0.82 0.37 0.38" width="0.07" height="0.75" depth="0.07" color="#374151"></a-box>
+      </a-entity>
+    </a-entity>
+
+    <!-- Chair corner -->
+    <a-entity id="chairArea" position="3.5 0 -4">
+      <a-text value="CHAIR CORNER" position="0 3 -1.5" align="center" color="#14532d" width="7"></a-text>
+      <a-entity id="chair" class="clickable" data-info="Swivel study chair: adjustable height from 42 to 52 cm. Turn it to see the back support.">
+        <a-cylinder position="0 0.25 0" radius="0.06" height="0.5" color="#374151"></a-cylinder>
+        <a-box position="0 0.52 0" width="0.7" height="0.08" depth="0.7" color="#16a34a"></a-box>
+        <a-box position="0 0.95 -0.32" width="0.7" height="0.8" depth="0.07" color="#15803d"></a-box>
+      </a-entity>
+    </a-entity>
+
+    <a-entity id="rig" position="0 0 7.5">
+      <a-camera id="cam" position="0 1.6 0" look-controls="pointerLockEnabled: false" wasd-controls="enabled: false"
+                cursor="rayOrigin: mouse" raycaster="objects: .clickable"></a-camera>
+    </a-entity>
+  </a-scene>
+
+  <script>
+    const views = {
+      entrance: { pos: '0 0 7.5', rot: 0, label: 'You are at the entrance.' },
+      desks: { pos: '-3.5 0 -1.2', rot: 0, label: 'You are at the desk corner.' },
+      chairs: { pos: '3.5 0 -1.2', rot: 0, label: 'You are at the chair corner.' }
+    };
+    const rig = document.getElementById('rig');
+    const cam = document.getElementById('cam');
+    const where = document.getElementById('where');
+    const detail = document.getElementById('detail');
+
+    function go(name) {
+      const v = views[name];
+      rig.setAttribute('position', v.pos);
+      const lc = cam.components['look-controls'];
+      if (lc) { lc.pitchObject.rotation.x = 0; lc.yawObject.rotation.y = 0; }
+      where.textContent = v.label;
+    }
+    document.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => go(b.dataset.go)));
+
+    document.querySelectorAll('.clickable').forEach(el => el.addEventListener('click', () => {
+      detail.textContent = el.dataset.info;
+    }));
+
+    const colours = ['#c08457', '#f5f5f4', '#1f2937', '#a3e635'];
+    let c = 0;
+    document.getElementById('colourBtn').addEventListener('click', () => {
+      c = (c + 1) % colours.length;
+      document.getElementById('deskTop').setAttribute('color', colours[c]);
+      detail.textContent = 'Desk colour changed. Try all four finishes.';
+    });
+
+    let turn = 0;
+    document.getElementById('spinBtn').addEventListener('click', () => {
+      turn = (turn + 90) % 360;
+      document.getElementById('chair').setAttribute('rotation', `0 ${turn} 0`);
+      detail.textContent = `Chair turned to ${turn}°. Click it to read its details.`;
+    });
+  </script>
+</body>
+</html>

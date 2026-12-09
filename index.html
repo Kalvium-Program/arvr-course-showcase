@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Build with AR/VR · Course showcase</title>
+  <style>
+    body { margin: 0; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; background: #0f172a; color: #e2e8f0; }
+    main { max-width: 760px; margin: 0 auto; padding: 40px 20px; }
+    h1 { font-size: 28px; margin: 0 0 6px; }
+    p { line-height: 1.6; color: #cbd5e1; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; margin-top: 24px; }
+    a.card { display: block; text-decoration: none; background: #1e293b; border: 1px solid #334155; border-radius: 14px; padding: 18px; color: inherit; }
+    a.card:hover, a.card:focus-visible { border-color: #fbbf24; outline: none; }
+    .tag { font-size: 12px; font-weight: 700; letter-spacing: .05em; color: #fbbf24; }
+    h2 { margin: 6px 0; font-size: 19px; color: #fff; }
+    img { max-width: 100%; border-radius: 10px; margin-top: 16px; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Build with AR/VR: what you will build</h1>
+    <p>Two small projects made only with free tools: A-Frame, MindAR and a web browser. By the end of the course, you will build your own versions on a topic you choose.</p>
+    <div class="grid">
+      <a class="card" href="ar-product-card/">
+        <span class="tag">AR · PHONE + CAMERA</span>
+        <h2>AR Product Card</h2>
+        <p>Point a phone at a product card. A 3D folding desk appears on it. Tap its parts and fold the flap.</p>
+      </a>
+      <a class="card" href="virtual-showroom/">
+        <span class="tag">VR · LAPTOP BROWSER</span>
+        <h2>Virtual Showroom</h2>
+        <p>Walk between a desk corner and a chair corner, read about each product and return to the entrance.</p>
+      </a>
+    </div>
+    <p style="margin-top:28px">For the AR demo, open this product card on a laptop screen and point your phone at it:</p>
+    <img src="assets/card.png" alt="The MindAR sample product card used as the image target" />
+    <p style="font-size:13px">Target image and tracking file: MindAR examples, MIT licence. A-Frame: MIT licence.</p>
+  </main>
+</body>
+</html>
