@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>LU 1.7 · Model loaded</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <script src="https://aframe.io/releases/1.7.0/aframe.min.js"></script>
+  <style>
+    .tip { position: fixed; left: 12px; top: 12px; z-index: 10; background: rgba(255,255,255,.95); border: 1px solid #cbd5e1; border-radius: 8px; padding: 8px 12px; font: 14px/1.5 system-ui, sans-serif; color: #111827; max-width: 380px; }
+    .credit { position: fixed; left: 12px; bottom: 12px; z-index: 10; font: 12px system-ui, sans-serif; color: #374151; background: rgba(255,255,255,.9); padding: 4px 8px; border-radius: 6px; }
+  </style>
+</head>
+<body>
+  <div class="tip">Press <b>F12</b>, open <b>Network</b>, then reload. Find <b>WaterBottle.glb</b>: status <b>200</b> means the file was found.</div>
+  <div class="credit">Model: Water Bottle by Microsoft, CC0 1.0 (Khronos glTF Sample Assets)</div>
+  <a-scene background="color: #e5e7eb">
+
+    <!-- 1. Declare the model file. The path is relative to this HTML file. -->
+    <a-assets timeout="20000">
+      <a-asset-item id="bottle" src="assets/WaterBottle.glb"></a-asset-item>
+    </a-assets>
+
+    <a-plane rotation="-90 0 0" width="10" height="10" color="#d1d5db"></a-plane>
+
+    <!-- The stand from earlier lessons; its top is at Y = 1.0 -->
+    <a-entity id="stand" position="0 0 -3">
+      <a-cylinder position="0 0.03 0" radius="0.35" height="0.06" color="#334155"></a-cylinder>
+      <a-cylinder position="0 0.51 0" radius="0.05" height="0.9" color="#94a3b8"></a-cylinder>
+      <a-box position="0 0.98 0" width="0.5" height="0.04" depth="0.5" color="#f8fafc"></a-box>
+
+      <!-- 2. Use the model. It is 0.26 m tall with its origin at its centre.
+              At scale 1.5 it is 0.39 m tall, so its centre sits 0.195 above the plate: Y = 1.0 + 0.195 -->
+      <a-entity id="product" gltf-model="#bottle" scale="1.5 1.5 1.5" position="0 1.195 0"></a-entity>
+    </a-entity>
+
+    <!-- 3. Two lights: ambient fills the shadows, directional shows the shape -->
+    <a-entity light="type: ambient; intensity: 0.6"></a-entity>
+    <a-entity light="type: directional; intensity: 1.6" position="-1 1.5 1"></a-entity>
+
+    <a-entity camera look-controls="enabled: false" wasd-controls="enabled: false" position="0 1.25 -1.6" rotation="-6 0 0"></a-entity>
+  </a-scene>
+</body>
+</html>
