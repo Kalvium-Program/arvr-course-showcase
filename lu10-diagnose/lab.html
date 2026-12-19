@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Scene Repair Mission Lab</title>
+<link rel="stylesheet" href="starter/shell/studio.css">
+<style>
+main { max-width: 900px; padding: 10px; }
+.viewport { height: 283px; }
+.panel { padding: 0; }
+.panel h2 { margin: 0; padding: 8px 12px; font-size: 1rem; color: #43606f; background: #e9eef1; }
+.controls { padding: 9px 12px; }
+.controls button { margin: 0 3px 5px 0; font-size: .88rem; }
+.why { padding: 8px; background: #fffbeb; border: 1px solid #fde68a; font-size: .9rem; }
+</style>
+<script src="starter/vendor/aframe-1.7.0.min.js"></script>
+</head>
+<body><main>
+  <div class="viewport">
+    <p id="view" class="label">Product View</p>
+    <a-scene embedded xr-mode-ui="enabled: false" loading-screen="enabled: false"
+      background="color: #ffffff" light="defaultLightsEnabled: false">
+      <a-plane position="0 0 -3" rotation="-90 0 0" width="18" height="18" material="shader: flat; color: #ffffff"></a-plane>
+      <a-entity id="stand" position="0 0 -3">
+        <a-cylinder position="0 0.38 0" height="0.76" radius="0.38" color="#374151"></a-cylinder>
+        <a-entity id="mug" position="0 1.13 0" scale="2 2 2"></a-entity>
+      </a-entity>
+      <a-entity id="fill" light="type: ambient; intensity: 0.55"></a-entity>
+      <a-entity light="type: directional; intensity: 1.65" position="-2 3 1"></a-entity>
+      <a-entity id="camera" camera="fov: 38" position="0 1.54 0" rotation="-15 0 0"
+        look-controls="enabled: false" wasd-controls="enabled: false"></a-entity>
+    </a-scene>
+  </div>
+  <section class="panel" aria-label="Experiment controls">
+    <h2>Diagnose one symptom at a time</h2>
+    <div class="controls">
+      <p id="load" role="status">Loading the practice mug…</p>
+      <div class="actions" aria-label="Choose a case">
+        <button id="gap" aria-pressed="true" disabled>1 · Floating base</button>
+        <button id="crop" aria-pressed="false" disabled>2 · Cropped view</button>
+        <button id="dark" aria-pressed="false" disabled>3 · Dark side</button>
+      </div>
+      <p id="evidence"></p>
+      <div class="actions" aria-label="Choose your next check">
+        <button id="inspect" aria-pressed="false" disabled>Inspection</button>
+        <button id="local-y" disabled>Adjust local Y</button>
+        <button id="fov" disabled>Widen FoV</button>
+        <button id="ambient" disabled>Add ambient fill</button>
+        <button id="reset" disabled>Reset case</button>
+      </div>
+      <p class="why" id="feedback" role="status">Wait for the model to load.</p>
+    </div>
+  </section>
+</main>
+<script>
+  const by = id => document.getElementById(id);
+  const scene = document.querySelector('a-scene');
+  const mug = by('mug');
+  const cases = ['gap','crop','dark'];
+  const fixes = {gap:'local-y', crop:'fov', dark:'ambient'};
+  const evidence = {
+    gap:'The model is loaded. Look at the space between the base and the podium.',
+    crop:'The model is seated. The camera cuts off part of the display.',
+    dark:'The frame and contact are fine. The far side is hard to read.'
+  };
+  const feedback = {
+    gap:'Local Y: 1.13 → 0.96 m. The base now meets the podium. The camera and lights did not change.',
+    crop:'FoV: 16° → 38°. The whole scene fits. The model’s size and position did not change.',
+    dark:'Ambient fill: 0 → 0.55. The far side is readable without moving the camera.'
+  };
+  let selected = 'gap', solved = false, inspecting = false;
+  function draw() {
+    const camera = by('camera');
+    const view = selected === 'gap' && inspecting;
+    mug.setAttribute('position', selected === 'gap' && !solved ? '0 1.13 0' : '0 0.96 0');
+    camera.setAttribute('position', view ? '0.46 1.06 -1.92' : '0 1.54 0');
+    camera.setAttribute('rotation', view ? '-9 23 0' : '-15 0 0');
+    camera.setAttribute('camera', 'fov', view ? 52 : selected === 'crop' && !solved ? 16 : 38);
+    by('fill').setAttribute('light', 'intensity', selected === 'dark' && !solved ? 0 : .55);
+    by('view').textContent = view ? 'Inspection' : 'Product View';
+    by('inspect').setAttribute('aria-pressed', String(view));
+    by('inspect').disabled = selected !== 'gap';
+    for (const id of cases) by(id).setAttribute('aria-pressed', String(id === selected));
+    by('evidence').textContent = evidence[selected];
+  }
+  function reset(id) {
+    selected = id;
+    inspecting = solved = false;
+    by('feedback').textContent = 'Predict the smallest fix, then select it.';
+    draw();
+  }
+  for (const id of cases) by(id).addEventListener('click', () => reset(id));
+  by('reset').addEventListener('click', () => reset(selected));
+  by('inspect').addEventListener('click', () => { inspecting = !inspecting; draw(); });
+  for (const id of Object.values(fixes)) by(id).addEventListener('click', () => {
+    if (id !== fixes[selected]) {
+      by('feedback').textContent = 'That setting does not fix this symptom. The scene has not changed. Read the clue and try again.';
+      return;
+    }
+    solved = true;
+    by('feedback').textContent = feedback[selected];
+    draw();
+  });
+  const fallback = () => { by('load').textContent = 'The 3D scene did not load. Use the screenshots and worked example in the lesson.'; };
+  function loadMug() {
+    mug.addEventListener('model-loaded', () => {
+      clearTimeout(timeout);
+      by('load').textContent = 'model-loaded · Same practice mug in all three cases';
+      by('load').dataset.pass = 'true';
+      for (const id of [...cases, ...Object.values(fixes), 'reset']) by(id).disabled = false;
+      reset('gap');
+    }, {once:true});
+    mug.addEventListener('model-error', () => { clearTimeout(timeout); fallback(); }, {once:true});
+    mug.setAttribute('gltf-model', 'url(assets/PracticeMug.glb)');
+  }
+  const timeout = setTimeout(fallback, 12000);
+  if (!window.AFRAME) { clearTimeout(timeout); fallback(); }
+  else if (scene.hasLoaded) loadMug();
+  else scene.addEventListener('loaded', loadMug, {once:true});
+</script>
+</body></html>

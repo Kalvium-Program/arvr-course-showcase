@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Mug Product View</title>
+  <script src="https://kalvium-program.github.io/arvr-course-showcase/lu10-diagnose/starter/vendor/aframe-1.7.0.min.js"></script>
+</head>
+<body>
+  <a-scene xr-mode-ui="enabled: false" background="color: #ffffff"
+           light="defaultLightsEnabled: false">
+    <a-assets timeout="8000">
+      <a-asset-item id="mug-asset" src="https://kalvium-program.github.io/arvr-course-showcase/lu10-diagnose/assets/PracticeMug.glb"></a-asset-item>
+    </a-assets>
+
+    <a-plane position="0 0 -3" rotation="-90 0 0" width="18" height="18"
+             material="shader: flat; color: #ffffff"></a-plane>
+
+    <a-entity id="display" position="0 0 -3">
+      <!-- Centre at half the cylinder height; podium top is Y 0.76. -->
+      <a-cylinder position="0 0.38 0" height="0.76" radius="0.38"
+                  color="#374151"></a-cylinder>
+      <!-- Mug Y = podium top + half the scaled height = 0.76 + 0.20. -->
+      <a-entity id="mug" gltf-model="#mug-asset" position="0 0.96 0"
+                scale="2 2 2"></a-entity>
+    </a-entity>
+
+    <a-entity light="type: ambient; intensity: 0.55"></a-entity>
+    <a-entity light="type: directional; intensity: 1.65"
+              position="-2 3 1"></a-entity>
+    <a-entity camera="fov: 38" position="0 1.54 0" rotation="-15 0 0"
+              look-controls="enabled: false" wasd-controls="enabled: false"></a-entity>
+  </a-scene>
+</body>
+</html>
