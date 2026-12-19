@@ -36,8 +36,8 @@ button:disabled, fieldset:disabled input { cursor: not-allowed; opacity: .65; }
         <span id="loaded" class="star">Loaded: not yet</span><span id="seated" class="star">Seated: not yet</span><span id="lit" class="star">Lit: not yet</span>
       </div>
       <fieldset><legend>1 · Load the model</legend>
-        <button id="broken" type="button" disabled>Try broken path</button><button id="working" type="button" disabled>Load practice mug</button>
-        <small id="request">No model requested yet.</small>
+        <small>Practice file: <code>assets/PracticeMug.glb</code></small>
+        <button id="retry" type="button" hidden>Retry loading the mug</button>
         <p id="status" class="load-status" role="status">Starting the 3D scene…</p>
       </fieldset>
       <fieldset id="seat-controls" disabled><legend>2 · Seat it on the plate</legend>
@@ -49,7 +49,7 @@ button:disabled, fieldset:disabled input { cursor: not-allowed; opacity: .65; }
         <button id="fill" type="button" aria-pressed="true">Ambient on</button><button id="key" type="button" aria-pressed="true">Directional on</button>
         <small>Keep the camera and mug still. Try one light at a time.</small>
       </fieldset>
-      <button id="reset" type="button" class="reset">Reset lab</button>
+      <button id="reset" type="button" class="reset" disabled>Reset position and lights</button>
     </div>
   </section>
 </main>
@@ -60,7 +60,6 @@ button:disabled, fieldset:disabled input { cursor: not-allowed; opacity: .65; }
   const status = $('status');
   const base = location.protocol === 'about:' ? 'https://kalvium-program.github.io/arvr-course-showcase/lu8-light/' : document.baseURI;
   const working = new URL('assets/PracticeMug.glb', base).href;
-  const broken = new URL('assets/MissingPracticeMug.glb', base).href;
   let mug = null;
   let modelState = 'idle';
   let ambient = true;
@@ -77,8 +76,8 @@ button:disabled, fieldset:disabled input { cursor: not-allowed; opacity: .65; }
     $('ambient').setAttribute('light', 'intensity', ambient ? 0.62 : 0);
     $('directional').setAttribute('light', 'intensity', directional ? 1.45 : 0);
     const ready = modelState === 'loaded';
-    $('broken').disabled = !scene.hasLoaded || !ready;
-    $('working').disabled = !scene.hasLoaded || ready || modelState === 'loading';
+    $('retry').hidden = modelState !== 'error';
+    $('reset').disabled = !ready;
     $('seat-controls').disabled = !ready;
     $('light-controls').disabled = !ready;
     if (ready) {
@@ -90,31 +89,34 @@ button:disabled, fieldset:disabled input { cursor: not-allowed; opacity: .65; }
     badge('lit', 'Lit', modelState === 'loaded' && triedAmbientOnly && triedDirectionalOnly && ambient && directional);
   }
 
-  function request(url, restored = false) {
-    if (!window.AFRAME || !scene.hasLoaded) { message('The 3D scene is not ready. Check your internet connection and reload.', 'bad'); return; }
+  function loadMug() {
+    if (modelState === 'loading' || modelState === 'loaded') return;
     if (mug) mug.remove();
-    mug = document.createElement('a-entity');
-    const instance = mug;
+    const instance = document.createElement('a-entity');
+    mug = instance;
     mug.setAttribute('scale', '2 2 2');
     modelState = 'loading';
-    triedAmbientOnly = triedDirectionalOnly = false;
-    const isBroken = url === broken;
-    $('request').textContent = 'Requested: ' + new URL(url).pathname.split('/').pop();
-    message(isBroken ? 'Testing the intentionally broken path…' : 'Loading the practice mug…');
+    message('Loading the practice mug…');
+    const timeout = setTimeout(() => fail('The request took too long.'), 12000);
+    function fail(reason) {
+      if (mug !== instance || modelState !== 'loading') return;
+      clearTimeout(timeout);
+      mug.remove();
+      mug = null;
+      modelState = 'error';
+      message(reason + ' Retry loading, or compare the two lights in the worked example.', 'bad');
+      update();
+    }
     instance.addEventListener('model-loaded', () => {
       if (mug !== instance) return;
+      clearTimeout(timeout);
       modelState = 'loaded';
-      message(restored ? 'model-loaded · The mug is back. Now check its base on the plate.' : 'model-loaded · The mug is visible. Try the broken path to see the difference.', 'ok');
+      message('model-loaded · The mug is visible. Check where its base sits.', 'ok');
       update();
     });
-    instance.addEventListener('model-error', () => {
-      if (mug !== instance) return;
-      modelState = 'error';
-      message(isBroken ? 'model-error · Expected: the broken path has no mug. Select Load practice mug to restore it.' : 'model-error · The practice mug did not load. Select Load practice mug to retry, or use the worked example in the lesson.', 'bad');
-      update();
-    });
+    instance.addEventListener('model-error', () => fail('model-error · The practice file did not load.'));
     $('stand').appendChild(instance);
-    instance.setAttribute('gltf-model', 'url(' + url + ')');
+    instance.setAttribute('gltf-model', 'url(' + working + ')');
     update();
   }
 
@@ -123,27 +125,23 @@ button:disabled, fieldset:disabled input { cursor: not-allowed; opacity: .65; }
     $(id).textContent = label + (on ? ' on' : ' off');
   }
   $('height').addEventListener('input', update);
-  $('broken').addEventListener('click', () => request(broken));
-  $('working').addEventListener('click', () => request(working, true));
+  $('retry').addEventListener('click', loadMug);
   $('fill').addEventListener('click', () => { ambient = !ambient; toggle('fill', 'Ambient', ambient); update(); });
   $('key').addEventListener('click', () => { directional = !directional; toggle('key', 'Directional', directional); update(); });
   $('reset').addEventListener('click', () => {
-    if (mug) mug.remove();
-    mug = null;
-    modelState = 'idle';
     triedAmbientOnly = triedDirectionalOnly = false;
     ambient = directional = true;
     $('height').value = '0.75';
     toggle('fill', 'Ambient', ambient);
     toggle('key', 'Directional', directional);
-    request(working);
+    update();
   });
   if (!window.AFRAME) {
     message('A-Frame did not load. Use the worked example and check your internet connection.', 'bad');
     return;
   }
-  if (scene.hasLoaded) request(working);
-  else scene.addEventListener('loaded', () => request(working), {once: true});
+  if (scene.hasLoaded) loadMug();
+  else scene.addEventListener('loaded', loadMug, {once: true});
 })();
 </script>
 </body>
