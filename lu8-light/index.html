@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Load and Light Mission Lab</title>
+<script src="https://aframe.io/releases/1.7.0/aframe.min.js"></script>
+<style>
+*{box-sizing:border-box}body{margin:0;background:white;color:#182a37;font:15px/1.4 system-ui,sans-serif;padding:8px}.lab{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:10px}.panel{border:1px solid #cbd5e1;border-radius:12px;overflow:hidden;background:#f7f9fa}.head{padding:8px 12px;margin:0;background:#e9eef1;color:#2d4a59;font-size:14px}a-scene{display:block;width:100%;height:430px;background:#e2e8ef}.tools{padding:10px 12px;display:grid;gap:12px}fieldset{margin:0;min-width:0;border:1px solid #b8c9d4;border-radius:8px;padding:7px}legend{font-weight:750}button{margin:2px 2px 2px 0;cursor:pointer;border:1px solid #9eb4c1;background:white;color:#223d4d;border-radius:7px;padding:5px 8px;font:inherit;font-size:.89rem;font-weight:650}button[aria-pressed="true"]{background:#26495b;color:white}button:focus-visible,input:focus-visible{outline:3px solid #2068a1;outline-offset:2px}input[type=range]{width:100%;accent-color:#285876}output{font-variant-numeric:tabular-nums}small{display:block;color:#3e5969}p{margin:0}.status{padding:8px 12px;border-top:1px solid #cbd5e1;min-height:62px}.bad{color:#8f3417}.ok{color:#07573a}.stars{display:flex;gap:6px;flex-wrap:wrap}.star{font-size:.81rem;padding:3px 7px;border-radius:6px;background:#e7eef2;color:#293e4d}.star[data-pass="true"]{background:#dbf4e7;color:#07573a;font-weight:750}code{overflow-wrap:anywhere}.reset{justify-self:start}@media(max-width:700px){.lab{grid-template-columns:minmax(0,1fr)}a-scene{height:300px}}
+</style>
+</head>
+<body>
+<main class="lab">
+  <section class="panel" aria-labelledby="view-title">
+    <h2 class="head" id="view-title">Practice scene · workshop mug</h2>
+    <a-scene id="scene" embedded xr-mode-ui="enabled: false" light="defaultLightsEnabled: false" renderer="antialias: true; colorManagement: true" background="color: #e2e8ef">
+      <a-entity id="stand" position="0 0 -2.4">
+        <a-cylinder position="0 0.05 0" radius="0.3" height="0.1" color="#536573"></a-cylinder>
+        <a-cylinder position="0 0.4 0" radius="0.08" height="0.6" color="#536573"></a-cylinder>
+        <a-cylinder position="0 0.725 0" radius="0.31" height="0.05" color="#d8dce2"></a-cylinder>
+        <a-entity id="mug" position="0 0.75 0" scale="2 2 2"></a-entity>
+      </a-entity>
+      <a-plane position="0 0 -2.4" rotation="-90 0 0" width="30" height="30" color="#a9b9c5"></a-plane>
+      <a-entity id="ambient" light="type: ambient; intensity: 0.62"></a-entity>
+      <a-entity id="directional" position="-2 2 1" light="type: directional; intensity: 1.45"></a-entity>
+      <a-entity position="0.32 1.01 -1.2" rotation="-10 15 0" camera="fov: 44" look-controls="enabled: false" wasd-controls="enabled: false"></a-entity>
+    </a-scene>
+    <p id="status" class="status" role="status">Ready. Try one file path.</p>
+  </section>
+  <section class="panel" aria-labelledby="controls-title">
+    <h2 class="head" id="controls-title">Earn three checks</h2>
+    <div class="tools">
+      <div class="stars" aria-label="Current checks">
+        <span id="loaded" class="star">Loaded: not yet</span><span id="seated" class="star">Seated: not yet</span><span id="lit" class="star">Lit: not yet</span>
+      </div>
+      <fieldset><legend>1 · Load the model</legend>
+        <button id="broken" type="button">Try missing mug</button><button id="working" type="button">Load practice mug</button>
+        <small id="request">No model requested yet.</small>
+      </fieldset>
+      <fieldset><legend>2 · Seat it on the plate</legend>
+        <label for="height">Mug Y: <output id="height-value" for="height">0.75</output> m</label>
+        <input id="height" type="range" min="0.65" max="1.15" step="0.01" value="0.75">
+        <small>Plate top: 0.75 m · Mug: 0.20 m tall, centre origin · Scale: 2</small>
+      </fieldset>
+      <fieldset><legend>3 · Compare the light</legend>
+        <button id="fill" type="button" aria-pressed="true">Ambient on</button><button id="key" type="button" aria-pressed="true">Directional on</button>
+        <small>Keep the camera and mug still. Try one light at a time.</small>
+      </fieldset>
+      <button id="reset" type="button" class="reset">Reset lab</button>
+    </div>
+  </section>
+</main>
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const scene = $('scene');
+  const status = $('status');
+  const base = location.href === 'about:srcdoc' ? 'https://kalvium-program.github.io/arvr-course-showcase/lu8-light/' : document.baseURI;
+  const working = new URL('assets/PracticeMug.glb', base).href;
+  const broken = new URL('assets/MissingPracticeMug.glb', base).href;
+  let mug = $('mug');
+  let modelState = 'idle';
+  let ambient = true;
+  let directional = true;
+  let triedAmbientOnly = false;
+  let triedDirectionalOnly = false;
+
+  function message(text, state = '') { status.textContent = text; status.className = 'status ' + state; }
+  function badge(id, label, pass) { $(id).dataset.pass = pass; $(id).textContent = label + (pass ? ': pass' : ': not yet'); }
+  function update() {
+    const y = Number($('height').value);
+    $('height-value').value = y.toFixed(2);
+    if (mug) mug.setAttribute('position', '0 ' + y + ' 0');
+    $('ambient').setAttribute('light', 'intensity', ambient ? 0.62 : 0);
+    $('directional').setAttribute('light', 'intensity', directional ? 1.45 : 0);
+    if (modelState === 'loaded') {
+      triedAmbientOnly ||= ambient && !directional;
+      triedDirectionalOnly ||= directional && !ambient;
+    }
+    badge('loaded', 'Loaded', modelState === 'loaded');
+    badge('seated', 'Seated', modelState === 'loaded' && Math.abs(y - 0.20 - 0.75) < .005);
+    badge('lit', 'Lit', modelState === 'loaded' && triedAmbientOnly && triedDirectionalOnly && ambient && directional);
+  }
+
+  function request(url) {
+    if (!window.AFRAME || !scene.hasLoaded) { message('The 3D scene is not ready. Check your internet connection and reload.', 'bad'); return; }
+    if (mug) mug.remove();
+    mug = document.createElement('a-entity');
+    const instance = mug;
+    mug.setAttribute('scale', '2 2 2');
+    modelState = 'loading';
+    $('request').textContent = 'Requested: ' + new URL(url).pathname.split('/').pop();
+    message('Loading…');
+    instance.addEventListener('model-loaded', () => {
+      if (mug !== instance) return;
+      modelState = 'loaded';
+      message('model-loaded · The model has reached the scene. Check where its base sits.', 'ok');
+      update();
+    });
+    instance.addEventListener('model-error', () => {
+      if (mug !== instance) return;
+      modelState = 'error';
+      message(url === broken ? 'model-error · This practice path has no file. Try the correct path.' : 'model-error · The real practice file did not load. Reload or use the worked example below.', 'bad');
+      update();
+    });
+    $('stand').appendChild(instance);
+    instance.setAttribute('gltf-model', 'url(' + url + ')');
+    update();
+  }
+
+  function toggle(id, label, on) {
+    $(id).setAttribute('aria-pressed', String(on));
+    $(id).textContent = label + (on ? ' on' : ' off');
+  }
+  $('height').addEventListener('input', update);
+  $('broken').addEventListener('click', () => request(broken));
+  $('working').addEventListener('click', () => request(working));
+  $('fill').addEventListener('click', () => { ambient = !ambient; toggle('fill', 'Ambient', ambient); update(); });
+  $('key').addEventListener('click', () => { directional = !directional; toggle('key', 'Directional', directional); update(); });
+  $('reset').addEventListener('click', () => {
+    if (mug) mug.remove();
+    mug = null;
+    modelState = 'idle';
+    triedAmbientOnly = triedDirectionalOnly = false;
+    ambient = directional = true;
+    $('height').value = '0.75';
+    toggle('fill', 'Ambient', ambient);
+    toggle('key', 'Directional', directional);
+    $('request').textContent = 'No model requested yet.';
+    message('Ready. Try one file path.');
+    update();
+  });
+  if (!window.AFRAME) message('A-Frame did not load. Use the worked example and check your internet connection.', 'bad');
+})();
+</script>
+</body>
+</html>
