@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>One Mug, Two Product Shots</title>
+  <link rel="stylesheet" href="starter/shell/studio.css">
+  <script src="starter/vendor/aframe-1.7.0.min.js"></script>
+</head>
+<body><main>
+  <p class="eyebrow">Live experiment · same GLB throughout</p>
+  <h1>One mug, two product shots</h1>
+  <p class="intro">Which shot would you ship? Change one thing at a time and watch what stays fixed.</p>
+  <div class="actions" aria-label="Product shot presets">
+    <button id="draft" aria-pressed="true" disabled>Shot A · Draft</button>
+    <button id="ready" aria-pressed="false" disabled>Shot B · Ready</button>
+  </div>
+  <div class="viewport">
+    <p class="label" id="view-label">Shot A · Draft</p>
+    <a-scene embedded xr-mode-ui="enabled: false" loading-screen="enabled: false"
+             background="color: #cfb9ab" light="defaultLightsEnabled: false"
+             renderer="antialias: true; colorManagement: true">
+      <a-plane position="0 0 -3" rotation="-90 0 0" width="18" height="18" color="#a88f83"></a-plane>
+      <a-entity id="display" position="0 0 -3">
+        <a-cylinder position="0 0.38 0" radius="0.38" height="0.76" color="#614b67" roughness="0.76"></a-cylinder>
+        <a-entity id="mug" position="0 1.15 0" scale="2 2 2"></a-entity>
+      </a-entity>
+      <a-entity id="fill" light="type: ambient; intensity: 0.85"></a-entity>
+      <a-entity id="key" light="type: directional; intensity: 0" position="-2 3 1"></a-entity>
+      <a-entity id="camera" camera="fov: 76" position="0 1.54 0" rotation="-7 0 0"
+                look-controls="enabled: false" wasd-controls="enabled: false"></a-entity>
+    </a-scene>
+  </div>
+  <div class="panel">
+    <p id="status" role="status">Loading PracticeMug.glb…</p>
+    <div class="actions" aria-label="Change one scene setting">
+      <button id="seat" aria-pressed="false" disabled>Seat the mug</button>
+      <button id="frame" aria-pressed="false" disabled>Frame the display</button>
+      <button id="light" aria-pressed="false" disabled>Add side light</button>
+      <button id="move" aria-pressed="false" disabled>Shift the whole display</button>
+    </div>
+    <p id="readout" aria-live="polite"></p>
+  </div>
+</main>
+<script>
+  const byId = id => document.getElementById(id);
+  const scene = document.querySelector('a-scene');
+  const keys = ['seat','frame','light','move'];
+  const state = {seat:false, frame:false, light:false, move:false};
+  const press = (id, value) => byId(id).setAttribute('aria-pressed', String(value));
+  function render() {
+    byId('mug').setAttribute('position', `0 ${state.seat ? 0.96 : 1.15} 0`);
+    byId('display').setAttribute('position', `${state.move ? 0.40 : 0} 0 -3`);
+    byId('camera').setAttribute('camera', 'fov', state.frame ? 38 : 76);
+    byId('camera').setAttribute('rotation', state.frame ? '-15 0 0' : '-7 0 0');
+    byId('fill').setAttribute('light', 'intensity', state.light ? 0.55 : 0.85);
+    byId('key').setAttribute('light', 'intensity', state.light ? 1.65 : 0);
+    for (const key of keys) press(key, state[key]);
+    const draft = !keys.some(k => state[k]);
+    const ready = state.seat && state.frame && state.light && !state.move;
+    press('draft', draft);
+    press('ready', ready);
+    byId('view-label').textContent = draft ? 'Shot A · Draft' : ready ? 'Shot B · Ready' : 'Live test';
+    byId('readout').textContent = `Mug local Y: ${state.seat ? '0.96' : '1.15'} m · FoV: ${state.frame ? '38' : '76'}° · ${state.light ? 'Ambient + side light' : 'Ambient only'} · Display X: ${state.move ? '0.40' : '0.00'} m`;
+  }
+  function preset(ready) {
+    Object.assign(state, {seat:ready, frame:ready, light:ready, move:false});
+    render();
+  }
+  function load() {
+    const status = byId('status');
+    const mug = byId('mug');
+    const fallback = () => { status.textContent = 'The mug did not load. Use the Shot A and Shot B screenshots in the lesson.'; };
+    const timeout = setTimeout(fallback, 12000);
+    mug.addEventListener('model-error', () => { clearTimeout(timeout); fallback(); }, {once:true});
+    mug.addEventListener('model-loaded', () => {
+      clearTimeout(timeout);
+      status.textContent = 'model-loaded · Same PracticeMug.glb in every shot';
+      status.dataset.pass = 'true';
+      for (const id of ['draft','ready',...keys]) byId(id).disabled = false;
+      preset(false);
+    }, {once:true});
+    mug.setAttribute('gltf-model', 'url(assets/PracticeMug.glb)');
+  }
+  byId('draft').addEventListener('click', () => preset(false));
+  byId('ready').addEventListener('click', () => preset(true));
+  for (const key of keys) byId(key).addEventListener('click', () => { state[key] = !state[key]; render(); });
+  if (!window.AFRAME) byId('status').textContent = '3D engine unavailable. Use the before-and-after screenshots in the lesson.';
+  else if (scene.hasLoaded) load();
+  else scene.addEventListener('loaded', load, {once:true});
+</script>
+</body></html>

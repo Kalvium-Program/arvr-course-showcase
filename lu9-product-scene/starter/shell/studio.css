@@ -1,0 +1,20 @@
+* { box-sizing: border-box; }
+body { margin: 0; background: #f4efe6; color: #231e20; font: 16px/1.5 system-ui, sans-serif; }
+main { max-width: 1100px; margin: auto; padding: clamp(12px, 2.5vw, 30px); }
+.eyebrow { margin: 0; text-transform: uppercase; letter-spacing: .13em; color: #7d371c; font-size: .74rem; font-weight: 800; }
+h1 { margin: 0 0 6px; font: 700 clamp(1.65rem, 5vw, 2.8rem)/1.03 Georgia, serif; }
+.intro { margin: 0 0 12px; }
+.actions { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 10px; }
+button { min-height: 42px; padding: 6px 11px; border: 1px solid #715547; border-radius: 5px; background: #fffaf4; color: #231e20; font: inherit; font-weight: 650; cursor: pointer; }
+button[aria-pressed="true"] { background: #65321f; color: white; }
+button:disabled { cursor: wait; opacity: .65; }
+button:focus-visible { outline: 3px solid #175873; outline-offset: 2px; }
+.viewport { position: relative; overflow: hidden; height: clamp(300px, 47vw, 470px); border: 1px solid #9f8678; border-radius: 9px; background: #c7b2a2; }
+.viewport a-scene { width: 100%; height: 100%; }
+.label { position: absolute; z-index: 2; left: 12px; top: 12px; margin: 0; padding: 4px 8px; border-radius: 4px; background: #fffaf4; color: #512c1e; font-size: .76rem; font-weight: 800; pointer-events: none; }
+.panel { background: #fffaf4; padding: 10px 12px; margin: 10px 0 0; border: 1px solid #c4aea0; border-radius: 6px; }
+.panel p { margin: 0 0 3px; }
+.panel p:last-child { margin-bottom: 0; }
+[data-pass="true"] { color: #17533d; }
+code { overflow-wrap: anywhere; }
+@media (max-width: 520px) { h1 { font-size: 1.75rem; } button { font-size: .9rem; } }
