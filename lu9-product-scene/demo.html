@@ -5,24 +5,22 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>One Mug, Two Product Shots</title>
   <link rel="stylesheet" href="starter/shell/studio.css">
+  <link rel="stylesheet" href="demo.css">
   <script src="starter/vendor/aframe-1.7.0.min.js"></script>
 </head>
-<body><main>
-  <p class="eyebrow">Live experiment · same GLB throughout</p>
-  <h1>One mug, two product shots</h1>
-  <p class="intro">Which shot would you ship? Change one thing at a time and watch what stays fixed.</p>
-  <div class="actions" aria-label="Product shot presets">
-    <button id="draft" aria-pressed="true" disabled>Shot A · Draft</button>
-    <button id="ready" aria-pressed="false" disabled>Shot B · Ready</button>
-  </div>
+<body><main aria-label="One mug, two product shots">
+  <p class="intro">Which shot would you ship? Change one setting and watch what stays fixed.</p>
+  <div class="demo-wrap">
+  <section class="panel" aria-label="The scene">
+  <h2>The scene</h2>
   <div class="viewport">
     <p class="label" id="view-label">Shot A · Draft</p>
     <a-scene embedded xr-mode-ui="enabled: false" loading-screen="enabled: false"
-             background="color: #cfb9ab" light="defaultLightsEnabled: false"
+             background="color: #ffffff" light="defaultLightsEnabled: false"
              renderer="antialias: true; colorManagement: true">
-      <a-plane position="0 0 -3" rotation="-90 0 0" width="18" height="18" color="#a88f83"></a-plane>
+      <a-plane position="0 0 -3" rotation="-90 0 0" width="18" height="18" color="#ffffff" material="shader: flat"></a-plane>
       <a-entity id="display" position="0 0 -3">
-        <a-cylinder position="0 0.38 0" radius="0.38" height="0.76" color="#614b67" roughness="0.76"></a-cylinder>
+        <a-cylinder position="0 0.38 0" radius="0.38" height="0.76" color="#374151" roughness="0.76"></a-cylinder>
         <a-entity id="mug" position="0 1.15 0" scale="2 2 2"></a-entity>
       </a-entity>
       <a-entity id="fill" light="type: ambient; intensity: 0.85"></a-entity>
@@ -31,15 +29,23 @@
                 look-controls="enabled: false" wasd-controls="enabled: false"></a-entity>
     </a-scene>
   </div>
-  <div class="panel">
-    <p id="status" role="status">Loading PracticeMug.glb…</p>
-    <div class="actions" aria-label="Change one scene setting">
+  <p id="status" role="status">Loading PracticeMug.glb…</p>
+  </section>
+  <section class="panel" aria-label="The code">
+    <h2>The code</h2>
+    <div class="steps" aria-label="Product shot presets">
+      <button id="draft" type="button" aria-pressed="true" disabled>Shot A · Draft</button>
+      <button id="ready" type="button" aria-pressed="false" disabled>Shot B · Ready</button>
+    </div>
+    <div class="steps" aria-label="Change one scene setting">
       <button id="seat" aria-pressed="false" disabled>Seat the mug</button>
       <button id="frame" aria-pressed="false" disabled>Frame the display</button>
       <button id="light" aria-pressed="false" disabled>Add side light</button>
       <button id="move" aria-pressed="false" disabled>Shift the whole display</button>
     </div>
-    <p id="readout" aria-live="polite"></p>
+    <p id="readout" aria-live="polite">Wait for the model before comparing the settings.</p>
+    <pre class="code" aria-label="Current scene settings"><code id="code"></code></pre>
+  </section>
   </div>
 </main>
 <script>
@@ -62,6 +68,18 @@
     press('ready', ready);
     byId('view-label').textContent = draft ? 'Shot A · Draft' : ready ? 'Shot B · Ready' : 'Live test';
     byId('readout').textContent = `Mug local Y: ${state.seat ? '0.96' : '1.15'} m · FoV: ${state.frame ? '38' : '76'}° · ${state.light ? 'Ambient + side light' : 'Ambient only'} · Display X: ${state.move ? '0.40' : '0.00'} m`;
+    const lines = [
+      ['move', `<a-entity id="display" position="${state.move ? '0.40' : '0'} 0 -3">`],
+      ['seat', `  <a-entity id="mug" position="0 ${state.seat ? '0.96' : '1.15'} 0" …>`],
+      ['frame', `<a-entity camera="fov: ${state.frame ? '38' : '76'}" rotation="${state.frame ? '-15' : '-7'} 0 0" …>`],
+      ['light', `<!-- Ambient: ${state.light ? '0.55' : '0.85'} · Directional: ${state.light ? '1.65' : '0'} -->`]
+    ];
+    byId('code').replaceChildren(...lines.map(([key, text]) => {
+      const line = document.createElement('span');
+      line.classList.toggle('new', state[key]);
+      line.textContent = text + '\n';
+      return line;
+    }));
   }
   function preset(ready) {
     Object.assign(state, {seat:ready, frame:ready, light:ready, move:false});
